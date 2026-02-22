@@ -240,6 +240,45 @@ canvas {
   font-size: 0.9rem;
 }
 
+.challenge-control {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.challenge-control span {
+  font-family: "VT323", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.controls select,
+.controls button {
+  border-radius: 9px;
+  border: 1px solid rgba(88, 160, 192, 0.65);
+  background: rgba(2, 12, 19, 0.8);
+  color: var(--text);
+  font-family: "Chakra Petch", "Trebuchet MS", sans-serif;
+  font-size: 0.88rem;
+  padding: 0.34rem 0.48rem;
+}
+
+.controls button {
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.controls button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--theme-primary) 75%, white);
+  color: color-mix(in srgb, var(--theme-primary) 86%, white);
+}
+
+#hold-preview {
+  color: var(--theme-secondary);
+  letter-spacing: 0.04em;
+}
+
 #hud-text {
   margin-top: 0.25rem;
   color: var(--theme-secondary);

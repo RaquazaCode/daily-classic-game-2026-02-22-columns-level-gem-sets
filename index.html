@@ -35,6 +35,14 @@
               <span>Mode</span>
               <strong id="metric-mode">running</strong>
             </article>
+            <article>
+              <span>Combo</span>
+              <strong id="metric-combo">0</strong>
+            </article>
+            <article>
+              <span>Ghost Row</span>
+              <strong id="metric-ghost">0</strong>
+            </article>
             <article class="metric-wide">
               <span>Active Theme</span>
               <strong id="metric-set">Classic Runes</strong>
@@ -50,9 +58,18 @@
 
         <aside class="panel controls">
           <h2>Controls</h2>
+          <label class="challenge-control">
+            <span>Challenge Preset</span>
+            <select id="challenge-select" aria-label="Challenge preset"></select>
+          </label>
+          <button id="challenge-start" type="button">Start Challenge</button>
+          <button id="accessibility-toggle" type="button">Accessibility: Standard</button>
+          <p><strong id="hold-preview">Hold: (empty)</strong></p>
           <p><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move triad</p>
           <p><kbd>&uarr;</kbd> rotate order</p>
           <p><kbd>&darr;</kbd> soft drop</p>
+          <p><kbd>Space</kbd> hard drop</p>
+          <p><kbd>C</kbd> hold / swap</p>
           <p><kbd>P</kbd> pause / resume</p>
           <p><kbd>R</kbd> restart with same seed</p>
           <p id="hud-text">Loading...</p>
