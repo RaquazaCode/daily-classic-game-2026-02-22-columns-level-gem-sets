@@ -1,13 +1,19 @@
 import {
+  CHALLENGE_PRESETS,
   GEM_SETS,
   advanceState,
   createInitialState,
   getActiveGemSet,
   getSnapshot,
+  hardDrop,
+  holdCurrent,
   moveFalling,
   rotateFalling,
+  setAccessibilityMode,
   softDrop,
   togglePause,
+  type AccessibilityMode,
+  type ChallengePreset,
   type GameState
 } from "./game";
 
@@ -18,10 +24,16 @@ const metricLevelNode = document.querySelector<HTMLElement>("#metric-level");
 const metricLinesNode = document.querySelector<HTMLElement>("#metric-lines");
 const metricModeNode = document.querySelector<HTMLElement>("#metric-mode");
 const metricSetNode = document.querySelector<HTMLElement>("#metric-set");
+const metricComboNode = document.querySelector<HTMLElement>("#metric-combo");
+const metricGhostNode = document.querySelector<HTMLElement>("#metric-ghost");
 const cycleNode = document.querySelector<HTMLElement>("#cycle-display");
 const sceneBannerNode = document.querySelector<HTMLElement>("#scene-banner");
 const appShellNode = document.querySelector<HTMLElement>(".app-shell");
 const footerNoteNode = document.querySelector<HTMLElement>("#footer-note");
+const challengeSelectNode = document.querySelector<HTMLSelectElement>("#challenge-select");
+const challengeStartNode = document.querySelector<HTMLButtonElement>("#challenge-start");
+const accessibilityToggleNode = document.querySelector<HTMLButtonElement>("#accessibility-toggle");
+const holdPreviewNode = document.querySelector<HTMLElement>("#hold-preview");
 
 if (
   !canvasNode ||
@@ -31,10 +43,16 @@ if (
   !metricLinesNode ||
   !metricModeNode ||
   !metricSetNode ||
+  !metricComboNode ||
+  !metricGhostNode ||
   !cycleNode ||
   !sceneBannerNode ||
   !appShellNode ||
-  !footerNoteNode
+  !footerNoteNode ||
+  !challengeSelectNode ||
+  !challengeStartNode ||
+  !accessibilityToggleNode ||
+  !holdPreviewNode
 ) {
   throw new Error("Missing required UI elements.");
 }
@@ -46,10 +64,16 @@ const metricLevel = metricLevelNode;
 const metricLines = metricLinesNode;
 const metricMode = metricModeNode;
 const metricSet = metricSetNode;
+const metricCombo = metricComboNode;
+const metricGhost = metricGhostNode;
 const cycleDisplay = cycleNode;
 const sceneBanner = sceneBannerNode;
 const appShell = appShellNode;
 const footerNote = footerNoteNode;
+const challengeSelect = challengeSelectNode;
+const challengeStart = challengeStartNode;
+const accessibilityToggle = accessibilityToggleNode;
+const holdPreview = holdPreviewNode;
 
 const contextNode = canvas.getContext("2d");
 if (!contextNode) {
@@ -59,9 +83,14 @@ const context = contextNode;
 
 const params = new URLSearchParams(window.location.search);
 const scriptedDemo = params.get("scripted_demo") === "1";
-const requestedSeed = Number(params.get("seed") ?? 20260222);
+const requestedSeed = Number(params.get("seed"));
+const requestedLevel = Number(params.get("level"));
+const requestedPresetId = params.get("preset");
 
-let state: GameState = createInitialState(Number.isFinite(requestedSeed) ? requestedSeed : 20260222);
+let accessibilityMode: AccessibilityMode = "standard";
+const initialPreset = findPreset(requestedPresetId) ?? CHALLENGE_PRESETS[0];
+let activePreset: ChallengePreset = initialPreset;
+let state: GameState = createStateFromPreset(initialPreset, requestedSeed, requestedLevel);
 let lastFrame = performance.now();
 let priorMode = state.mode;
 let priorLevel = state.level;
@@ -71,6 +100,42 @@ const boardPadding = 26;
 const cellSize = 36;
 const boardTop = 126;
 const boardLeft = boardPadding;
+
+hydrateChallengeOptions();
+challengeSelect.value = initialPreset.id;
+updateAccessibilityLabel();
+
+function findPreset(id: string | null): ChallengePreset | undefined {
+  if (!id) {
+    return undefined;
+  }
+  return CHALLENGE_PRESETS.find((preset) => preset.id === id);
+}
+
+function createStateFromPreset(preset: ChallengePreset, seedOverride?: number, levelOverride?: number): GameState {
+  const seed =
+    typeof seedOverride === "number" && Number.isFinite(seedOverride) ? Math.floor(seedOverride) : preset.seed;
+  const startLevel =
+    typeof levelOverride === "number" && Number.isFinite(levelOverride)
+      ? Math.max(1, Math.floor(levelOverride))
+      : preset.startingLevel;
+  return createInitialState(seed, startLevel, accessibilityMode);
+}
+
+function hydrateChallengeOptions(): void {
+  challengeSelect.innerHTML = "";
+  for (const preset of CHALLENGE_PRESETS) {
+    const option = document.createElement("option");
+    option.value = preset.id;
+    option.textContent = `${preset.name} (seed ${preset.seed} / lvl ${preset.startingLevel})`;
+    challengeSelect.append(option);
+  }
+}
+
+function updateAccessibilityLabel(): void {
+  const label = accessibilityMode === "standard" ? "Standard" : "High Contrast";
+  accessibilityToggle.textContent = `Accessibility: ${label}`;
+}
 
 function toRgba(hex: string, alpha: number): string {
   const normalized = hex.replace("#", "");
@@ -166,7 +231,7 @@ function drawBoard(): void {
       const colorIndex = cell % gemSet.colors.length;
       const fillColor = gemSet.colors[colorIndex];
       const cardGradient = context.createLinearGradient(x, y, x + cellSize, y + cellSize);
-      cardGradient.addColorStop(0, toRgba(fillColor, 0.8));
+      cardGradient.addColorStop(0, toRgba(fillColor, state.accessibilityMode === "high_contrast" ? 0.95 : 0.8));
       cardGradient.addColorStop(1, toRgba(fillColor, 1));
 
       context.fillStyle = cardGradient;
@@ -180,6 +245,35 @@ function drawBoard(): void {
       context.fillText(gemSet.symbols[colorIndex], x + 11, y + 24);
     }
   }
+}
+
+function drawGhostTriad(): void {
+  if (state.mode !== "running" || state.ghostRow <= state.falling.y) {
+    return;
+  }
+
+  const gemSet = getActiveGemSet(state);
+  context.save();
+  context.setLineDash([4, 4]);
+
+  for (let index = 0; index < 3; index += 1) {
+    const row = state.ghostRow + index;
+    if (row < 0) {
+      continue;
+    }
+
+    const x = boardLeft + state.falling.x * cellSize;
+    const y = boardTop + row * cellSize;
+    const colorIndex = state.falling.colors[index] % gemSet.colors.length;
+    const ghostColor = gemSet.colors[colorIndex];
+
+    context.fillStyle = toRgba(ghostColor, 0.2);
+    context.fillRect(x + 4, y + 4, cellSize - 8, cellSize - 8);
+    context.strokeStyle = toRgba(ghostColor, 0.65);
+    context.strokeRect(x + 5, y + 5, cellSize - 10, cellSize - 10);
+  }
+
+  context.restore();
 }
 
 function drawFalling(): void {
@@ -204,7 +298,7 @@ function drawFalling(): void {
     context.fillRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
 
     context.strokeStyle = toRgba(fillColor, 0.45);
-    context.lineWidth = 2;
+    context.lineWidth = state.accessibilityMode === "high_contrast" ? 3 : 2;
     context.strokeRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
 
     context.fillStyle = "#03131b";
@@ -226,12 +320,23 @@ function drawOverlay(): void {
   context.fillText(message, 160, 370);
 }
 
+function updateHoldPreview(): void {
+  const gemSet = getActiveGemSet(state);
+  if (!state.holdPiece) {
+    holdPreview.textContent = "Hold: (empty)";
+    return;
+  }
+  const symbols = state.holdPiece.map((value) => gemSet.symbols[value % gemSet.symbols.length]).join(" ");
+  holdPreview.textContent = `Hold: ${symbols}`;
+}
+
 function render(): void {
   applyThemeVariables();
   syncSceneState();
 
   drawBackground();
   drawBoard();
+  drawGhostTriad();
   drawFalling();
   drawOverlay();
 
@@ -242,11 +347,32 @@ function render(): void {
   metricLevel.textContent = String(state.level);
   metricLines.textContent = String(state.linesCleared);
   metricMode.textContent = state.mode;
-  metricSet.textContent = gemSet;
+  metricSet.textContent = `${gemSet} (${state.themeId})`;
+  metricCombo.textContent = String(state.comboDepth);
+  metricGhost.textContent = String(state.ghostRow);
   cycleDisplay.textContent = `Cycle: ${gemNames}`;
 
-  hudText.textContent = `Seed ${state.seed} | Mode ${state.mode.toUpperCase()} | Tap P to pause`;
-  footerNote.textContent = `Current theme: ${gemSet}. Clear 10 lines to rotate the gem language.`;
+  updateHoldPreview();
+
+  hudText.textContent = `Seed ${state.seed} | Last clear ${state.lastClearType} | Access ${state.accessibilityMode}`;
+  footerNote.textContent = `Preset: ${activePreset.name}. Hard drop + hold remain deterministic per seed.`;
+}
+
+function applyPresetSelection(): void {
+  const selected = findPreset(challengeSelect.value) ?? CHALLENGE_PRESETS[0];
+  activePreset = selected;
+  state = createStateFromPreset(selected);
+  priorMode = state.mode;
+  priorLevel = state.level;
+  flashBanner(`Start ${selected.name}`, 1100);
+  render();
+}
+
+function toggleAccessibilityMode(): void {
+  accessibilityMode = accessibilityMode === "standard" ? "high_contrast" : "standard";
+  setAccessibilityMode(state, accessibilityMode);
+  updateAccessibilityLabel();
+  render();
 }
 
 function tick(now: number): void {
@@ -259,7 +385,17 @@ function tick(now: number): void {
   }
 }
 
+challengeStart.addEventListener("click", () => {
+  applyPresetSelection();
+});
+
+accessibilityToggle.addEventListener("click", () => {
+  toggleAccessibilityMode();
+});
+
 window.addEventListener("keydown", (event) => {
+  let handled = true;
+
   switch (event.key) {
     case "ArrowLeft": {
       moveFalling(state, -1);
@@ -277,6 +413,21 @@ window.addEventListener("keydown", (event) => {
       rotateFalling(state);
       break;
     }
+    case " ":
+    case "Spacebar": {
+      hardDrop(state);
+      break;
+    }
+    case "c":
+    case "C": {
+      holdCurrent(state);
+      break;
+    }
+    case "a":
+    case "A": {
+      toggleAccessibilityMode();
+      break;
+    }
     case "p":
     case "P": {
       togglePause(state);
@@ -284,13 +435,17 @@ window.addEventListener("keydown", (event) => {
     }
     case "r":
     case "R": {
-      state = createInitialState(state.seed);
+      state = createInitialState(state.seed, state.startingLevel, accessibilityMode);
       priorMode = state.mode;
       priorLevel = state.level;
       break;
     }
     default:
-      return;
+      handled = false;
+  }
+
+  if (!handled) {
+    return;
   }
 
   event.preventDefault();
