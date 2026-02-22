@@ -7,13 +7,61 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main class="app-shell">
-      <header class="hud">
+    <div class="noise-layer" aria-hidden="true"></div>
+    <main class="app-shell" data-scene="running">
+      <header class="panel masthead">
+        <p class="eyebrow">Daily Classic Build - 2026-02-22</p>
         <h1>Columns: Level Gem Sets</h1>
-        <p id="hud-text">Loading...</p>
+        <p class="strap">Retro-arcade editorial board with deterministic cascades and live gem-theme cycling.</p>
       </header>
-      <canvas id="game" width="540" height="780" aria-label="Columns game board"></canvas>
-      <footer class="controls">Controls: Arrow keys move, Up rotates, P pauses, R resets.</footer>
+
+      <section class="play-area">
+        <aside class="panel telemetry">
+          <h2>Telemetry</h2>
+          <div class="metric-grid">
+            <article>
+              <span>Score</span>
+              <strong id="metric-score">0</strong>
+            </article>
+            <article>
+              <span>Level</span>
+              <strong id="metric-level">1</strong>
+            </article>
+            <article>
+              <span>Lines</span>
+              <strong id="metric-lines">0</strong>
+            </article>
+            <article>
+              <span>Mode</span>
+              <strong id="metric-mode">running</strong>
+            </article>
+            <article class="metric-wide">
+              <span>Active Theme</span>
+              <strong id="metric-set">Classic Runes</strong>
+            </article>
+          </div>
+          <p id="cycle-display">Cycle: Classic Runes / Neon Circuit / Solar Metals / Deep Ocean</p>
+        </aside>
+
+        <section class="panel stage-shell">
+          <div id="scene-banner" class="scene-banner scene-banner--hidden">RUNNING</div>
+          <canvas id="game" width="540" height="780" aria-label="Columns game board"></canvas>
+        </section>
+
+        <aside class="panel controls">
+          <h2>Controls</h2>
+          <p><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move triad</p>
+          <p><kbd>&uarr;</kbd> rotate order</p>
+          <p><kbd>&darr;</kbd> soft drop</p>
+          <p><kbd>P</kbd> pause / resume</p>
+          <p><kbd>R</kbd> restart with same seed</p>
+          <p id="hud-text">Loading...</p>
+        </aside>
+      </section>
+
+      <footer class="panel footer-strip">
+        <p id="footer-note">Different gem symbols and palettes are applied each level.</p>
+      </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
