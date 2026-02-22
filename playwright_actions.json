@@ -1,9 +1,12 @@
 {
   "steps": [
-    { "frames": 30 },
-    { "buttons": ["ArrowUp"], "frames": 20 },
-    { "buttons": ["ArrowLeft"], "frames": 18 },
-    { "buttons": ["ArrowDown"], "frames": 24 },
-    { "buttons": ["ArrowRight"], "frames": 22 }
+    { "frames": 24 },
+    { "buttons": ["KeyC"], "frames": 8 },
+    { "buttons": ["ArrowRight"], "frames": 12 },
+    { "buttons": ["ArrowUp"], "frames": 8 },
+    { "buttons": ["Space"], "frames": 6 },
+    { "frames": 22 },
+    { "buttons": ["ArrowLeft"], "frames": 10 },
+    { "buttons": ["Space"], "frames": 6 }
   ]
 }

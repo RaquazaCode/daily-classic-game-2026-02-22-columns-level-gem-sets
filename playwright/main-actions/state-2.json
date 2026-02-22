@@ -111,13 +111,23 @@
     ]
   ],
   "falling": {
-    "x": 2,
+    "x": 4,
     "y": -1,
     "colors": [
       2,
-      0,
+      4,
       4
     ]
   },
-  "seed": 20260222
+  "seed": 20260222,
+  "comboDepth": 0,
+  "holdPiece": [
+    0,
+    4,
+    2
+  ],
+  "ghostRow": 10,
+  "themeId": "classic-runes",
+  "accessibilityMode": "standard",
+  "lastClearType": "none"
 }

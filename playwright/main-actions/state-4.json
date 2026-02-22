@@ -1,6 +1,6 @@
 {
   "mode": "running",
-  "score": 0,
+  "score": 22,
   "level": 1,
   "linesCleared": 0,
   "activeGemSet": "Classic Runes",
@@ -90,7 +90,7 @@
       ".",
       ".",
       ".",
-      ".",
+      "4",
       "."
     ],
     [
@@ -98,7 +98,7 @@
       ".",
       ".",
       ".",
-      ".",
+      "2",
       "."
     ],
     [
@@ -106,18 +106,28 @@
       ".",
       ".",
       ".",
-      ".",
+      "4",
       "."
     ]
   ],
   "falling": {
     "x": 3,
-    "y": 1,
+    "y": -2,
     "colors": [
-      2,
+      1,
       0,
-      4
+      0
     ]
   },
-  "seed": 20260222
+  "seed": 20260222,
+  "comboDepth": 0,
+  "holdPiece": [
+    0,
+    4,
+    2
+  ],
+  "ghostRow": 10,
+  "themeId": "classic-runes",
+  "accessibilityMode": "standard",
+  "lastClearType": "hard_drop"
 }
