@@ -119,5 +119,11 @@
       2
     ]
   },
-  "seed": 20260222
+  "seed": 20260222,
+  "comboDepth": 0,
+  "holdPiece": null,
+  "ghostRow": 10,
+  "themeId": "classic-runes",
+  "accessibilityMode": "standard",
+  "lastClearType": "none"
 }
