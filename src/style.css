@@ -1,0 +1,63 @@
+:root {
+  color-scheme: dark;
+  --bg: #0f172a;
+  --panel: #111827;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --accent: #22d3ee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at top, #1e293b, var(--bg));
+  color: var(--text);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.app-shell {
+  width: min(96vw, 620px);
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+.hud {
+  width: 100%;
+  text-align: center;
+  background: color-mix(in srgb, var(--panel) 88%, black);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+}
+
+.hud h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.hud p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+canvas {
+  width: min(96vw, 540px);
+  height: auto;
+  background: #020617;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.controls {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
