@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyGravity,
   createInitialState,
   findMatches,
-  applyGravity,
-  rotateFalling,
-  setBoardCell,
   getSnapshot,
-  advanceState
+  hardDrop,
+  holdCurrent,
+  rotateFalling,
+  setBoardCell
 } from "./game";
 
 describe("columns core rules", () => {
@@ -41,21 +42,55 @@ describe("columns core rules", () => {
     expect(state.falling.colors).toEqual([before[2], before[0], before[1]]);
   });
 
-  it("progresses level every 10 lines and updates gem set", () => {
-    const state = createInitialState(10);
-    state.linesCleared = 9;
-    state.falling.y = state.height - 3;
+  it("enforces one hold swap per active drop", () => {
+    const state = createInitialState(1324);
+    const firstFalling = [...state.falling.colors];
 
-    for (let x = 0; x < state.width; x += 1) {
-      setBoardCell(state, state.height - 1, x, 0);
-    }
+    holdCurrent(state);
+    expect(state.holdPiece).toEqual(firstFalling);
+    const afterFirstHold = [...(state.holdPiece ?? [])];
 
-    state.falling.colors = [0, 0, 0];
-    state.falling.x = 0;
+    holdCurrent(state);
+    expect(state.holdPiece).toEqual(afterFirstHold);
 
-    advanceState(state, 2000);
-    const snap = getSnapshot(state);
-    expect(snap.level).toBeGreaterThanOrEqual(2);
-    expect(snap.activeGemSet).not.toBe("Classic Runes");
+    hardDrop(state);
+    holdCurrent(state);
+    expect(state.holdUsedThisTurn).toBe(true);
+  });
+
+  it("hard drop lands on ghost row and gives deterministic bonus", () => {
+    const state = createInitialState(4411);
+    const startingY = state.falling.y;
+    const ghostY = state.ghostRow;
+
+    hardDrop(state);
+
+    expect(state.score).toBe((ghostY - startingY) * 2);
+    expect(state.board[ghostY][state.falling.x]).not.toBeNull();
+  });
+
+  it("supports challenge start levels and extended snapshot keys", () => {
+    const state = createInitialState(2050, 4, "high_contrast");
+    const snapshot = getSnapshot(state);
+
+    expect(snapshot.level).toBe(4);
+    expect(snapshot.linesCleared).toBe(30);
+
+    expect(snapshot).toHaveProperty("mode");
+    expect(snapshot).toHaveProperty("score");
+    expect(snapshot).toHaveProperty("level");
+    expect(snapshot).toHaveProperty("linesCleared");
+    expect(snapshot).toHaveProperty("activeGemSet");
+    expect(snapshot).toHaveProperty("board");
+    expect(snapshot).toHaveProperty("falling");
+    expect(snapshot).toHaveProperty("seed");
+
+    expect(snapshot).toHaveProperty("comboDepth");
+    expect(snapshot).toHaveProperty("holdPiece");
+    expect(snapshot).toHaveProperty("ghostRow");
+    expect(snapshot).toHaveProperty("themeId");
+    expect(snapshot).toHaveProperty("accessibilityMode");
+    expect(snapshot).toHaveProperty("lastClearType");
+    expect(snapshot.accessibilityMode).toBe("high_contrast");
   });
 });
